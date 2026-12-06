@@ -936,7 +936,11 @@ static void nxp_s32_msg_data_to_zcan_frame(Canexcel_RxFdMsg msg_data,
 	if (!!(msg_data.Header.Id & CANXL_TX_HEADER_RTR_MASK)) {
 		frame->flags |= CAN_FRAME_RTR;
 	} else {
-		memcpy(frame->data, msg_data.data, can_dlc_to_bytes(frame->dlc));
+		size_t data_length = (frame->flags & CAN_FRAME_FDF) != 0U ?
+			MIN(can_dlc_to_bytes(frame->dlc), sizeof(frame->data)) :
+			MIN(frame->dlc, CAN_MAX_DLC);
+
+		memcpy(frame->data, msg_data.data, data_length);
 	}
 
 #ifdef CONFIG_CAN_RX_TIMESTAMP
@@ -982,7 +986,9 @@ static void nxp_s32_msg_data_to_zcan_frame(uint32_t *msg_data,
 	if (!!(msg_data[RX_ID] & CANXL_TX_HEADER_RTR_MASK)) {
 		frame->flags |= CAN_FRAME_RTR;
 	} else {
-		data_length = can_dlc_to_bytes(frame->dlc);
+		data_length = (frame->flags & CAN_FRAME_FDF) != 0U ?
+			MIN(can_dlc_to_bytes(frame->dlc), sizeof(frame->data)) :
+			MIN(frame->dlc, CAN_MAX_DLC);
 		memcpy(frame->data, &msg_data[RX_FD_DATA], data_length);
 	}
 
